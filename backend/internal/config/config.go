@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"url-shortener/backend/internal/constants"
 )
 
 type Config struct {
@@ -24,7 +25,8 @@ type DatabaseConfig struct {
 }
 
 type RedisConfig struct {
-	URL string `json:"url"`
+	URL          string `json:"url"`
+	TTLInSeconds int    `json:"ttl_in_seconds"`
 }
 
 type JWTConfig struct {
@@ -44,19 +46,19 @@ func Load(configPath string) error {
 	}
 	file, err := os.Open(configPath)
 	if err != nil {
-		return fmt.Errorf("failed to open config file: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrConfigFileOpenFailed, err)
 	}
 	defer file.Close()
 	decoder := json.NewDecoder(file)
 	ApplicationConfig = &Config{}
 
 	if err := decoder.Decode(ApplicationConfig); err != nil {
-		return fmt.Errorf("failed to decode config file: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrConfigDecodeFailed, err)
 	}
 
 	// Validate required fields
 	if err := ApplicationConfig.Validate(); err != nil {
-		return fmt.Errorf("config validation failed: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrConfigValidationFailed, err)
 	}
 
 	return nil
@@ -64,13 +66,16 @@ func Load(configPath string) error {
 
 func (c *Config) Validate() error {
 	if c.Database.URL == "" {
-		return fmt.Errorf("database.url is required")
+		return constants.ErrConfigDatabaseURLRequired
 	}
 	if c.Redis.URL == "" {
-		return fmt.Errorf("redis.url is required")
+		return constants.ErrConfigRedisURLRequired
 	}
 	if c.JWT.Secret == "" {
-		return fmt.Errorf("jwt.secret is required")
+		return constants.ErrConfigJWTSecretRequired
+	}
+	if c.Redis.TTLInSeconds <= 0 {
+		return constants.ErrConfigRedisTTLInSecondsNonZero
 	}
 	return nil
 }

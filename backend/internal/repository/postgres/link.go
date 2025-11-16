@@ -1,16 +1,17 @@
-package repository
+package postgres
 
 import (
 	"database/sql"
 	"fmt"
 	"time"
+	"url-shortener/backend/internal/constants"
 	"url-shortener/backend/internal/entity"
 )
 
 func CreateLink(link *entity.Link) error {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return fmt.Errorf("database connection is not initialized")
+		return constants.ErrDatabaseNotInitialized
 	}
 	query := `
 		INSERT INTO links (hash, original_url, user_id, created_at,updated_at, expires_at, click_count)
@@ -21,7 +22,7 @@ func CreateLink(link *entity.Link) error {
 	var id int32
 	err := db.QueryRow(query, link.Hash, link.OriginalURL, link.UserID, now, now, link.ExpiresAt, link.ClickCount).Scan(&id)
 	if err != nil {
-		return fmt.Errorf("failed to create link: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrLinkCreateFailed, err)
 	}
 	link.ID = id
 	link.CreatedAt = now
@@ -32,14 +33,14 @@ func CreateLink(link *entity.Link) error {
 func HashExists(hash string) (bool, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return false, fmt.Errorf("database connection not initialized")
+		return false, constants.ErrDatabaseNotInitialized
 	}
 
 	var exists bool
 	query := `SELECT EXISTS(SELECT 1 FROM links WHERE hash = $1)`
 	err := db.QueryRow(query, hash).Scan(&exists)
 	if err != nil {
-		return false, fmt.Errorf("failed to check hash existence: %w", err)
+		return false, fmt.Errorf("%w: %v", constants.ErrHashExists, err)
 	}
 	return exists, nil
 }
@@ -48,7 +49,7 @@ func HashExists(hash string) (bool, error) {
 func GetLinkByHash(hash string) (*entity.Link, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return nil, fmt.Errorf("database connection not initialized")
+		return nil, constants.ErrDatabaseNotInitialized
 	}
 
 	link := &entity.Link{}
@@ -70,10 +71,10 @@ func GetLinkByHash(hash string) (*entity.Link, error) {
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("link not found")
+		return nil, constants.ErrLinkNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get link: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 
 	return link, nil
@@ -83,7 +84,7 @@ func GetLinkByHash(hash string) (*entity.Link, error) {
 func GetLinksByUserID(userID int32) ([]entity.Link, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return nil, fmt.Errorf("database connection not initialized")
+		return nil, constants.ErrDatabaseNotInitialized
 	}
 
 	query := `
@@ -95,7 +96,7 @@ func GetLinksByUserID(userID int32) ([]entity.Link, error) {
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query links: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 	defer rows.Close()
 
@@ -113,13 +114,13 @@ func GetLinksByUserID(userID int32) ([]entity.Link, error) {
 			&link.ClickCount,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan link: %w", err)
+			return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 		}
 		links = append(links, link)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating links: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 
 	return links, nil
@@ -146,16 +147,16 @@ func DeleteLink(hash string, userID *int32) error {
 
 	result, err := db.Exec(query, args...)
 	if err != nil {
-		return fmt.Errorf("failed to delete link: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrLinkDeleteFailed, err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("failed to get rows affected: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrLinkDeleteFailed, err)
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("link not found or access denied")
+		return constants.ErrLinkNotFoundOrDenied
 	}
 
 	return nil
@@ -165,13 +166,13 @@ func DeleteLink(hash string, userID *int32) error {
 func IncrementClickCount(linkID int32) error {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return fmt.Errorf("database connection not initialized")
+		return constants.ErrDatabaseNotInitialized
 	}
 
 	query := `UPDATE links SET click_count = click_count + 1 WHERE id = $1`
 	_, err := db.Exec(query, linkID)
 	if err != nil {
-		return fmt.Errorf("failed to increment click count: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 
 	return nil
@@ -181,7 +182,7 @@ func IncrementClickCount(linkID int32) error {
 func GetLinkByID(linkID int32) (*entity.Link, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return nil, fmt.Errorf("database connection not initialized")
+		return nil, constants.ErrDatabaseNotInitialized
 	}
 
 	link := &entity.Link{}
@@ -203,10 +204,10 @@ func GetLinkByID(linkID int32) (*entity.Link, error) {
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("link not found")
+		return nil, constants.ErrLinkNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get link: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 
 	return link, nil

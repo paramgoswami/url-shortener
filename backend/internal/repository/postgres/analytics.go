@@ -1,7 +1,8 @@
-package repository
+package postgres
 
 import (
 	"fmt"
+	"url-shortener/backend/internal/constants"
 	"url-shortener/backend/internal/entity"
 )
 
@@ -9,7 +10,7 @@ import (
 func CreateAnalytics(analytics *entity.Analytics) error {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return fmt.Errorf("database connection not initialized")
+		return constants.ErrDatabaseNotInitialized
 	}
 
 	query := `
@@ -30,7 +31,7 @@ func CreateAnalytics(analytics *entity.Analytics) error {
 	).Scan(&id)
 
 	if err != nil {
-		return fmt.Errorf("failed to create analytics: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrAnalyticsCreateFailed, err)
 	}
 
 	analytics.ID = id
@@ -41,7 +42,7 @@ func CreateAnalytics(analytics *entity.Analytics) error {
 func GetAnalyticsByLinkID(linkID int32) ([]entity.Analytics, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return nil, fmt.Errorf("database connection not initialized")
+		return nil, constants.ErrDatabaseNotInitialized
 	}
 
 	query := `
@@ -53,7 +54,7 @@ func GetAnalyticsByLinkID(linkID int32) ([]entity.Analytics, error) {
 
 	rows, err := db.Query(query, linkID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query analytics: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrAnalyticsQueryFailed, err)
 	}
 	defer rows.Close()
 
@@ -70,13 +71,13 @@ func GetAnalyticsByLinkID(linkID int32) ([]entity.Analytics, error) {
 			&analytics.Country,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan analytics: %w", err)
+			return nil, fmt.Errorf("%w: %v", constants.ErrAnalyticsScanFailed, err)
 		}
 		analyticsList = append(analyticsList, analytics)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating analytics: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrAnalyticsQueryFailed, err)
 	}
 
 	return analyticsList, nil
@@ -87,7 +88,7 @@ func GetAnalyticsByLinkID(linkID int32) ([]entity.Analytics, error) {
 func GetAnalyticsByHash(hash string) ([]entity.Analytics, error) {
 	link, err := GetLinkByHash(hash)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get link: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrLinkGetFailed, err)
 	}
 
 	return GetAnalyticsByLinkID(link.ID)
@@ -97,14 +98,14 @@ func GetAnalyticsByHash(hash string) ([]entity.Analytics, error) {
 func GetAnalyticsCountByLinkID(linkID int32) (int64, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return 0, fmt.Errorf("database connection not initialized")
+		return 0, constants.ErrDatabaseNotInitialized
 	}
 
 	var count int64
 	query := `SELECT COUNT(*) FROM analytics WHERE link_id = $1`
 	err := db.QueryRow(query, linkID).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("failed to get analytics count: %w", err)
+		return 0, fmt.Errorf("%w: %v", constants.ErrAnalyticsCountFailed, err)
 	}
 
 	return count, nil
@@ -114,7 +115,7 @@ func GetAnalyticsCountByLinkID(linkID int32) (int64, error) {
 func GetAnalyticsByDateRange(linkID int32, startDate, endDate string) ([]entity.Analytics, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return nil, fmt.Errorf("database connection not initialized")
+		return nil, constants.ErrDatabaseNotInitialized
 	}
 
 	query := `
@@ -143,13 +144,13 @@ func GetAnalyticsByDateRange(linkID int32, startDate, endDate string) ([]entity.
 			&analytics.Country,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan analytics: %w", err)
+			return nil, fmt.Errorf("%w: %v", constants.ErrAnalyticsScanFailed, err)
 		}
 		analyticsList = append(analyticsList, analytics)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating analytics: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrAnalyticsQueryFailed, err)
 	}
 
 	return analyticsList, nil

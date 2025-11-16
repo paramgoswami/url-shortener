@@ -1,8 +1,9 @@
-package repository
+package postgres
 
 import (
 	"database/sql"
 	"fmt"
+	"url-shortener/backend/internal/constants"
 )
 
 var db *sql.DB
@@ -11,10 +12,10 @@ func InitiateDBConnection(databaseURL string) error {
 	var err error
 	db, err = sql.Open("pgx", databaseURL)
 	if err != nil {
-		return fmt.Errorf("failed to open database: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrDatabaseOpenFailed, err)
 	}
 	if err := db.Ping(); err != nil {
-		return fmt.Errorf("failed to ping database: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrDatabasePingFailed, err)
 	}
 	return nil
 }

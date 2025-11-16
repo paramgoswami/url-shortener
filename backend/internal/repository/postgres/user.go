@@ -1,9 +1,10 @@
-package repository
+package postgres
 
 import (
 	"database/sql"
 	"fmt"
 	"time"
+	"url-shortener/backend/internal/constants"
 	"url-shortener/backend/internal/entity"
 )
 
@@ -11,7 +12,7 @@ import (
 func CreateUser(user *entity.User) error {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return fmt.Errorf("database connection not initialized")
+		return constants.ErrDatabaseNotInitialized
 	}
 
 	query := `
@@ -24,7 +25,7 @@ func CreateUser(user *entity.User) error {
 	var id int32
 	err := db.QueryRow(query, user.Email, user.PasswordHash, now).Scan(&id)
 	if err != nil {
-		return fmt.Errorf("failed to create user: %w", err)
+		return fmt.Errorf("%w: %v", constants.ErrUserCreateFailed, err)
 	}
 
 	user.ID = id
@@ -54,10 +55,10 @@ func GetUserByEmail(email string) (*entity.User, error) {
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("user not found")
+		return nil, constants.ErrUserNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrUserGetFailed, err)
 	}
 
 	return user, nil
@@ -85,10 +86,10 @@ func GetUserByID(userID int32) (*entity.User, error) {
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("user not found")
+		return nil, constants.ErrUserNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %w", err)
+		return nil, fmt.Errorf("%w: %v", constants.ErrUserGetFailed, err)
 	}
 
 	return user, nil
@@ -98,14 +99,14 @@ func GetUserByID(userID int32) (*entity.User, error) {
 func EmailExists(email string) (bool, error) {
 	db := GetPostgreSQLDB()
 	if db == nil {
-		return false, fmt.Errorf("database connection not initialized")
+		return false, constants.ErrDatabaseNotInitialized
 	}
 
 	var exists bool
 	query := `SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)`
 	err := db.QueryRow(query, email).Scan(&exists)
 	if err != nil {
-		return false, fmt.Errorf("failed to check email existence: %w", err)
+		return false, fmt.Errorf("%w: %v", constants.ErrEmailExistsCheckFailed, err)
 	}
 	return exists, nil
 }

@@ -1,7 +1,7 @@
 package router
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -32,7 +32,7 @@ func getHashHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("GET /%s\n", hash)
+	log.Printf("GET /%s\n", hash)
 }
 
 func postRegisterHandler(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +40,7 @@ func postRegisterHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	fmt.Println("POST /api/register")
+	log.Println("POST /api/register")
 }
 
 func postLoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +48,7 @@ func postLoginHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	fmt.Println("POST /api/login")
+	log.Println("POST /api/login")
 }
 
 func getHealthHandler(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +56,7 @@ func getHealthHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	fmt.Println("GET /api/health")
+	log.Println("GET /api/health")
 }
 
 func postShortenHandler(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +64,7 @@ func postShortenHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	fmt.Println("POST /api/shorten")
+	log.Println("POST /api/shorten")
 }
 
 func getAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +83,7 @@ func getAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("GET /api/analytics/%s\n", hash)
+	log.Printf("GET /api/analytics/%s\n", hash)
 }
 
 // getLinksHandler handles GET /api/links
@@ -93,7 +93,7 @@ func getLinksHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// TODO: Implement get user links logic
-	fmt.Println("GET /api/links")
+	log.Println("GET /api/links")
 }
 
 // deleteHashHandler handles DELETE /api/links/{hash}
@@ -116,7 +116,7 @@ func deleteHashHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("DELETE /api/links/%s\n", hash)
+	log.Printf("DELETE /api/links/%s\n", hash)
 }
 
 func Router() *http.ServeMux {

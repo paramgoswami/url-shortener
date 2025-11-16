@@ -6,7 +6,8 @@ import (
 	"net/http"
 	"os"
 	"url-shortener/backend/internal/config"
-	"url-shortener/backend/internal/repository"
+	"url-shortener/backend/internal/repository/postgres"
+	"url-shortener/backend/internal/repository/redis"
 	"url-shortener/backend/internal/router"
 )
 
@@ -15,26 +16,26 @@ func main() {
 	configPath := getConfigPath()
 	err := config.Load(configPath)
 	if err != nil {
-		fmt.Printf("Error loading config: %v\n", err)
+		log.Printf("Error loading config: %v\n", err)
 		os.Exit(1)
 	}
 
 	// DB Connection
-	err = repository.InitiateDBConnection(config.ApplicationConfig.Database.URL)
+	err = postgres.InitiateDBConnection(config.ApplicationConfig.Database.URL)
 	if err != nil {
-		fmt.Printf("Error initializing PostgreSQL database connection: %v\n", err)
+		log.Printf("Error initializing PostgreSQL database connection: %v\n", err)
 		os.Exit(1)
 	}
-	defer repository.CloseDBConnection()
+	defer postgres.CloseDBConnection()
 	log.Println("✓ PostgreSQL database connection initialized successfully")
 
 	// Redis Connection
-	err = repository.InitiateRedisConnection(config.ApplicationConfig.Redis.URL)
+	err = redis.InitiateRedisConnection(config.ApplicationConfig.Redis.URL)
 	if err != nil {
-		fmt.Printf("Error initializing Redis connection: %v\n", err)
+		log.Printf("Error initializing Redis connection: %v\n", err)
 		os.Exit(1)
 	}
-	defer repository.CloseRedisConnection()
+	defer redis.CloseRedisConnection()
 	log.Println("✓ Redis connection initialized successfully")
 
 	mux := router.Router()

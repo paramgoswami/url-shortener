@@ -1,0 +1,22 @@
+{
+"server": {
+    "port": "8080",
+    "host": "localhost"
+  },
+  "database": {
+    "url": "postgresql://paramgoswami:wCmrii7vkdbv0fUJlkrteJnbWCzYmDLd@dpg-d4c7j7c9c44c738kmt60-a.singapore-postgres.render.com/url_shortener_db_vtw1"
+  },
+  "redis": {
+    "url": "redis://red-d4c7jmgdl3ps73baqcjg:6379"
+  },
+  "jwt": {
+    "secret": "your-secret-key-here-change-in-production",
+    "expiration_hours": 24
+  },
+  "cors": {
+    "allowed_origins": [
+      "http://localhost:5173",
+      "http://localhost:3000"
+    ]
+  }
+}
